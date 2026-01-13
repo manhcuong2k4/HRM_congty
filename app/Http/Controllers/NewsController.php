@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\News;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-// SỬA DÒNG NÀY: Dùng đường dẫn đầy đủ của Facade Auth
 use Illuminate\Support\Facades\Auth;
 
 class NewsController extends Controller
@@ -23,7 +22,7 @@ class NewsController extends Controller
         return view('news.create');
     }
 
-    // 3. Lưu bài viết
+    // 3. Lưu bài viết (Tạo mới -> Chờ duyệt)
     public function store(Request $request)
     {
         $request->validate([
@@ -37,10 +36,10 @@ class NewsController extends Controller
 
         $data = $request->all();
         $data['slug'] = Str::slug($request->title) . '-' . time();
-
-        // SỬA: Đã import ở trên nên bỏ dấu \ ở trước
         $data['author_id'] = Auth::id();
-        $data['status'] = 0;
+        
+        // --- QUAN TRỌNG: Set status = 0 để bài viết cần được duyệt ---
+        $data['status'] = 0; 
 
         if ($request->hasFile('thumbnail')) {
             $file = $request->file('thumbnail');
@@ -54,24 +53,22 @@ class NewsController extends Controller
         return redirect()->route('news.index')->with('success', 'Bài viết đã được gửi và đang chờ phê duyệt.');
     }
 
-    // 4. PHÊ DUYỆT
+    // 4. PHÊ DUYỆT (Đã mở lại)
     public function approve($id)
     {
-
         $news = News::findOrFail($id);
-        $news->status = 1;
+        $news->status = 1; // Đã đăng
         $news->published_at = now();
         $news->save();
 
         return redirect()->back()->with('success', 'Đã phê duyệt bài viết!');
     }
 
-    // 5. TỪ CHỐI
+    // 5. TỪ CHỐI (Đã mở lại)
     public function reject($id)
     {
-
         $news = News::findOrFail($id);
-        $news->status = 2;
+        $news->status = 2; // Từ chối
         $news->save();
 
         return redirect()->back()->with('warning', 'Đã từ chối bài viết.');
@@ -80,6 +77,7 @@ class NewsController extends Controller
     // 6. Trang chủ tin tức (Public)
     public function publicIndex(Request $request)
     {
+        // Chỉ lấy bài đã duyệt (status = 1)
         $query = News::where('status', 1)->orderBy('created_at', 'desc');
 
         if ($request->filled('keyword')) {
@@ -112,8 +110,6 @@ class NewsController extends Controller
     // 8. XÓA BÀI VIẾT
     public function destroy($id)
     {
-
-
         $news = News::findOrFail($id);
 
         if ($news->thumbnail && file_exists(public_path($news->thumbnail))) {
@@ -128,10 +124,7 @@ class NewsController extends Controller
     // 9. FORM SỬA BÀI VIẾT
     public function edit($id)
     {
-        // Tìm bài viết, nếu không thấy báo lỗi 404
         $news = News::findOrFail($id);
-        
-        // Trả về view edit và truyền biến $news sang
         return view('news.edit', compact('news'));
     }
 
@@ -140,11 +133,9 @@ class NewsController extends Controller
     {
         $news = News::findOrFail($id);
 
-        // Validate dữ liệu
         $request->validate([
             'title' => 'required|max:255',
             'content' => 'required',
-            // Ảnh không bắt buộc (nullable) khi sửa
             'thumbnail' => 'nullable|mimes:jpeg,png,jpg,gif,webp,jfif|max:10240' 
         ], [
             'title.required' => 'Vui lòng nhập tiêu đề',
@@ -154,33 +145,26 @@ class NewsController extends Controller
         ]);
 
         $data = $request->all();
-        
-        // Cập nhật slug theo tiêu đề mới
         $data['slug'] = Str::slug($request->title) . '-' . time();
 
-        // Nếu sửa bài thì reset trạng thái về "Chờ duyệt" (Tuỳ logic công ty bạn)
-        // Nếu muốn giữ nguyên trạng thái cũ thì xóa dòng dưới đi
+        // Nếu sửa bài thì reset trạng thái về 0 (Chờ duyệt lại)
+        // Nếu muốn giữ nguyên trạng thái cũ thì comment dòng dưới
         $data['status'] = 0; 
 
-        // Xử lý ảnh đại diện
         if ($request->hasFile('thumbnail')) {
-            // 1. Xóa ảnh cũ nếu có
             if ($news->thumbnail && file_exists(public_path($news->thumbnail))) {
                 unlink(public_path($news->thumbnail));
             }
-
-            // 2. Upload ảnh mới
             $file = $request->file('thumbnail');
             $filename = time() . '.' . $file->getClientOriginalExtension();
             $file->move(public_path('uploads/news'), $filename);
             $data['thumbnail'] = 'uploads/news/' . $filename;
         } else {
-            // Nếu không chọn ảnh mới thì giữ nguyên ảnh cũ
             $data['thumbnail'] = $news->thumbnail;
         }
 
         $news->update($data);
 
-        return redirect()->route('news.index')->with('success', 'Cập nhật bài viết thành công!');
+        return redirect()->route('news.index')->with('success', 'Cập nhật bài viết thành công (Chờ phê duyệt)!');
     }
 }

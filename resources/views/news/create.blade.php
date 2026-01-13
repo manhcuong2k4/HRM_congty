@@ -16,13 +16,13 @@
                     <i class="fa fa-circle"></i>
                 </li>
                 <li>
-                    <span>Soạn bài viết</span>
+                    <span>Thêm tin tức mới</span>
                 </li>
             </ul>
         </div>
         <h1 class="page-title">
-            <i class="fa fa-pencil-square-o"></i> Soạn bài viết mới
-            <small>Nhập thông tin và gửi phê duyệt</small>
+            <i class="fa fa-pencil-square-o"></i> Thêm tin tức mới
+            {{-- <small>Nhập thông tin và gửi phê duyệt</small> --}}
         </h1>
         @if($errors->any())
         <div class="alert alert-danger">
@@ -76,7 +76,7 @@
                                     <i class="fa fa-arrow-left"></i> Hủy bỏ
                                 </a>
                                 <button type="submit" class="btn green">
-                                    <i class="fa fa-check"></i> Gửi phê duyệt
+                                    <i class="fa fa-check"></i> Thêm mới tin tức
                                 </button>
                             </div>
                         </form>

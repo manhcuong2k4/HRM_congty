@@ -170,6 +170,20 @@
                     </a>
                 </li>
             @endcan
+            @can('bid-search')
+            <li class="nav-item {{ Request::routeIs('goithau.search') ? 'active open' : '' }}">
+                <a href="{{ route('goithau.search') }}" class="nav-link nav-toggle">
+                    {{-- Icon kính lúp --}}
+                    <i class="fa fa-search"></i>
+                    <span class="title">Tra cứu Gói thầu</span>
+
+                    {{-- Mũi tên trạng thái active (nếu giao diện yêu cầu) --}}
+                    @if (Request::routeIs('goithau.search'))
+                        <span class="selected"></span>
+                    @endif
+                </a>
+            </li>
+            @endcan
         </ul>
     </div>
 </div>
